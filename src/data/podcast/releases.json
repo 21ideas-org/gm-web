@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "episodes": [
+    {
+      "title": "ИИ и безопасность биткоина",
+      "description": "Стрим от 6 декабря, где обсудили, что свежие новости об ИИ и криптографии означают для биткоина. Поговорили о квантовых рисках, старых монетах и угрозах, с которыми владельцы кошельков сталкиваются уже сегодня — фишинге, утечках данных и уязвимостях ПО, ответили на вопросы из зала.\n\nТранскрипт с редакционными уточнениями и ссылками для дальнейшего изучения\nhttps://21ideas.org/posts/ii-i-bezopasnost-bitkoina/\n\nПоддержать проект «21 идея»\nhttps://21ideas.org/contribute/",
+      "link": "https://21ideas.org/posts/ii-i-bezopasnost-bitkoina/",
+      "guid": "21ideas:stream:2026-12-06:ai-and-bitcoin-security",
+      "guidIsPermaLink": "false",
+      "pubDate": "Mon, 07 Dec 2026 09:03:15 GMT",
+      "enclosure": {
+        "url": "https://audio.21ideas.org/podcasts/streams/2026-12-06-ai-and-bitcoin-security.mp3",
+        "length": "51704063",
+        "type": "audio/mpeg"
+      },
+      "itunes": {
+        "duration": "3231",
+        "episodeType": "full",
+        "explicit": "false",
+        "imageUrl": "https://21ideas.org/posts/ii-i-bezopasnost-bitkoina/podcast-cover.jpg"
+      }
+    }
+  ]
+}

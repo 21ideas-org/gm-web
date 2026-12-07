@@ -8,6 +8,7 @@ import { formatRuDate } from '../lib/date';
 import archive from '../data/podcast/21ideas-archive.json';
 import archiveMedia from '../data/podcast/21ideas-media.json';
 import books from '../data/podcast/books.json';
+import releases from '../data/podcast/releases.json';
 import { PODCAST_SHOW } from '../lib/podcast-config.mjs';
 import { podcastFeedPaths, renderPodcastFeed } from '../lib/podcast.mjs';
 
@@ -21,6 +22,6 @@ export async function GET() {
 		dateLabel: formatRuDate(p.data.pubDate),
 		draft: p.data.draft,
 	}));
-	const xml = renderPodcastFeed({ show: PODCAST_SHOW, digests, audio: audioEpisodes(), archive, archiveMedia, books, asOf: Date.now() });
+	const xml = renderPodcastFeed({ show: PODCAST_SHOW, digests, audio: audioEpisodes(), archive, archiveMedia, books, releases, asOf: Date.now() });
 	return new Response(xml, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8' } });
 }

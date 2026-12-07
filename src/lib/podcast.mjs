@@ -11,7 +11,7 @@
 
 import { publishedBookEpisodes, renderBookEpisode } from './podcast-books.mjs';
 import { SITE_NAME } from '../site-identity.mjs';
-import { selfHostedArchive, renderArchivedEpisode } from './podcast-archive.mjs';
+import { selfHostedArchive, renderArchivedEpisode, validatePodcastArchive } from './podcast-archive.mjs';
 
 /** @typedef {import('./podcast-config.mjs').PodcastShow} PodcastShow */
 /** @typedef {import('./audio.mjs').AudioEpisode} AudioEpisode */
@@ -185,15 +185,17 @@ export function podcastEpisodes({ digests, audio }) {
 
 /**
  * The full podcast RSS 2.0 + iTunes document, or null when the show identity is incomplete.
- * @param {{ show: Partial<PodcastShow> | undefined, digests: PodcastDigest[], audio: Map<string, AudioEpisode>, archive?: import('./podcast-archive.mjs').PodcastArchive, archiveMedia?: import('./podcast-archive.mjs').ArchiveMediaManifest, books?: import('./podcast-books.mjs').BookCatalog, asOf?: number }} opts
+ * @param {{ show: Partial<PodcastShow> | undefined, digests: PodcastDigest[], audio: Map<string, AudioEpisode>, archive?: import('./podcast-archive.mjs').PodcastArchive, archiveMedia?: import('./podcast-archive.mjs').ArchiveMediaManifest, books?: import('./podcast-books.mjs').BookCatalog, releases?: import('./podcast-archive.mjs').PodcastArchive, asOf?: number }} opts
  * @returns {string | null}
  */
-export function renderPodcastFeed({ show, digests, audio, archive, archiveMedia, books, asOf }) {
+export function renderPodcastFeed({ show, digests, audio, archive, archiveMedia, books, releases, asOf }) {
   if (!show || !podcastShowStatus(show).complete) return null;
   const s = /** @type {PodcastShow} */ (show);
   const historical = selfHostedArchive(archive, archiveMedia);
   const current = podcastEpisodes({ digests, audio });
   const bookEpisodes = publishedBookEpisodes(books, asOf);
+  const cutoff = asOf ?? Date.now();
+  const released = validatePodcastArchive(releases).filter((episode) => Date.parse(episode.pubDate) <= cutoff);
   const guids = new Set(historical.map((e) => e.guid));
   const urls = new Set(historical.map((e) => e.enclosure.url));
   for (const { episode } of current) {
@@ -203,6 +205,10 @@ export function renderPodcastFeed({ show, digests, audio, archive, archiveMedia,
   for (const { chapter } of bookEpisodes) {
     if (guids.has(chapter.guid) || urls.has(chapter.url)) throw new Error('podcast books: duplicate identity with existing episode');
     guids.add(chapter.guid); urls.add(chapter.url);
+  }
+  for (const episode of released) {
+    if (guids.has(episode.guid) || urls.has(episode.enclosure.url)) throw new Error('podcast releases: duplicate identity with existing episode');
+    guids.add(episode.guid); urls.add(episode.enclosure.url);
   }
   const items = current.map(({ digest, episode }) => {
     const notes = { siteOrigin: s.siteOrigin, episodeId: digest.id, dateLabel: digest.dateLabel, teaser: digest.description };
@@ -230,6 +236,7 @@ export function renderPodcastFeed({ show, digests, audio, archive, archiveMedia,
   const ordered = [
     ...bookEpisodes.map((item) => ({ xml: renderBookEpisode(item, escapeXml), publishedAt: Date.parse(item.chapter.publishedAt), guid: item.chapter.guid })),
     ...items.map((xml, i) => ({ xml, publishedAt: Date.parse(current[i].episode.publishedAt), guid: current[i].episode.guid })),
+    ...released.map((episode) => ({ xml: renderArchivedEpisode(episode, escapeXml), publishedAt: Date.parse(episode.pubDate), guid: episode.guid })),
     ...historical.map((e) => {
       const override = s.archiveValueOverrides && Object.hasOwn(s.archiveValueOverrides, e.guid) ? s.archiveValueOverrides[e.guid] : undefined;
       return { xml: renderArchivedEpisode(e, escapeXml, override ? archiveValueXml(override, '      ') : undefined), publishedAt: Date.parse(e.pubDate), guid: e.guid };
@@ -238,7 +245,7 @@ export function renderPodcastFeed({ show, digests, audio, archive, archiveMedia,
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:podcast="https://podcastindex.org/namespace/1.0">',
-    historical.length ? '  <channel xmlns:dc="http://purl.org/dc/elements/1.1/">' : '  <channel>',
+    historical.length || released.length ? '  <channel xmlns:dc="http://purl.org/dc/elements/1.1/">' : '  <channel>',
     `    <title>${escapeXml(s.title)}</title>`,
     `    <link>${escapeXml(`${s.siteOrigin}/`)}</link>`,
     `    <description>${escapeXml(s.description)}</description>`,
