@@ -108,6 +108,21 @@
           "byteLength": 14249882,
           "durationSeconds": 529.401995,
           "sha256": "dcf23bb3817f1ee34b2fa2ad0c9bf6af6309955b4bb36913f4296eae4b3f0ddd"
+        },
+        {
+          "number": 7,
+          "guid": "21ideas:book:sovereignty-through-math:chapter-7",
+          "title": "Ходл Он. «Суверенитет посредством математики» Глава 7",
+          "description": "«Суверенитет посредством математики». Глава 7: Ходл Он.\n\n«Суверенитет посредством математики» Кнута Сванхольма — книга о Биткоине, деньгах и личной свободе. Автор связывает устройство Биткоина с экономическими и социальными проблемами современного общества и объясняет, как деньги с независимыми правилами меняют отношения человека с государством и окружающим миром.\n\nВ седьмой главе Сванхольм связывает сбережение биткоинов с готовностью откладывать удовольствие и объясняет, как твёрдые деньги могут менять отношение человека к будущему.\n\n«Биткоин — лучшая попытка человечества создать твердые деньги.»\n\nТекстовая версия: https://21ideas.org/suverenitet-posredstvom-matematiki/glava-7/\n\nПоддержите работу над переводом и озвучкой книг: https://21ideas.org/contribute/",
+          "link": "https://21ideas.org/suverenitet-posredstvom-matematiki/glava-7/",
+          "publishedAt": "2026-12-10T13:46:43Z",
+          "published": true,
+          "mediaVersion": 1,
+          "url": "https://audio.21ideas.org/podcasts/books/sovereignty-through-math/chapter-07.mp3",
+          "mimeType": "audio/mpeg",
+          "byteLength": 22532369,
+          "durationSeconds": 874.505669,
+          "sha256": "0c8378883657b85dab6d3f80933efa65e37b9cfd478749d1a216be413ab82170"
         }
       ]
     }
