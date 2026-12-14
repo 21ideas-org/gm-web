@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import sanitizeHtml from 'sanitize-html';
+import { XMLParser } from 'fast-xml-parser';
 import { runInNewContext } from 'node:vm';
 import { editionMarkdown, fixtureSite, populateEnglish, qualifyRussianHub, buildFixture, historyFixture } from './helpers/english-fixture.mjs';
 
@@ -465,17 +466,43 @@ test('isolated EN/RU builds cover empty, published, draft, malformed, missing-pa
       assert.match(sitemap, /<loc>https:\/\/gm.21ideas.org\/en\/tags\/tech\/<\/loc>/);
       assert.deepEqual(alternateLinks(html(root, 'en/tags/market')), []);
     });
-    await t.test('dated RSS preserves the full item older than the latest 60 editions', async () => {
-      for (let daysAgo = 0; daysAgo < 59; daysAgo++) {
-        const id = new Date(Date.UTC(2026, 8, 30 - daysAgo)).toISOString().slice(0, 10);
-        writeFileSync(join(root, 'src/content/digests-en', `${id}.md`), editionMarkdown(id, 'en'));
+    await t.test('both main feeds keep the latest 60 while older editions stay accessible', async () => {
+      const historyDates = Array.from({ length: 63 }, (_, daysAgo) =>
+        new Date(Date.UTC(2026, 8, 29 - daysAgo)).toISOString().slice(0, 10));
+      for (const [collection, locale] of [['digests', 'ru'], ['digests-en', 'en']]) {
+        for (const date of historyDates) {
+          writeFileSync(join(root, 'src/content', collection, `${date}.md`), editionMarkdown(date, locale));
+        }
       }
       await buildFixture(root, history.url, 'true');
       const dist = join(root, 'dist');
-      const items = feedItems(readFileSync(join(dist, 'en/rss.xml'), 'utf8'));
-      assert.equal(items.length, 61);
-      assert.match(items[60], /<link>https:\/\/gm\.21ideas\.org\/en\/digests\/2026-08-03\/<\/link>/);
-      checkDatedFeed(dist, '2026-08-03', items[60]);
+      const parser = new XMLParser({ ignoreAttributes: false, isArray: (_name, path) => path === 'rss.channel.item' });
+      for (const [prefix, latestDates] of [
+        ['', ['2026-10-04', '2026-10-03', '2026-10-02', '2026-09-30']],
+        ['en/', ['2026-10-04', '2026-10-01']],
+      ]) {
+        const expected = [...latestDates, ...historyDates].slice(0, 60);
+        const channel = parser.parse(readFileSync(join(dist, prefix, 'rss.xml'), 'utf8')).rss.channel;
+        assert.equal(channel['atom:link']['@_href'], `https://gm.21ideas.org/${prefix}rss.xml`);
+        assert.deepEqual(channel.item.map(item => item.link), expected.map(date =>
+          `https://gm.21ideas.org/${prefix}digests/${date}/`));
+        for (const item of channel.item) {
+          assert.deepEqual(item.guid, { '#text': item.link, '@_isPermaLink': 'true' });
+          assert.match(item['content:encoded'], /<a href="https:\/\/example\.org\/source">/);
+        }
+        assert.match(html(root, `${prefix}digests/${historyDates.at(-1)}`), /https:\/\/example\.org\/source/);
+      }
+      const oldest = historyDates.at(-1);
+      const datedXml = readFileSync(join(dist, 'en/rss', `${oldest}.xml`));
+      assert.ok(datedXml.length <= 1024 * 1024);
+      const dated = parser.parse(datedXml.toString('utf8')).rss.channel;
+      const link = `https://gm.21ideas.org/en/digests/${oldest}/`;
+      assert.equal(dated['atom:link']['@_href'], `https://gm.21ideas.org/en/rss/${oldest}.xml`);
+      assert.equal(dated.item.length, 1);
+      assert.equal(dated.item[0].link, link);
+      assert.deepEqual(dated.item[0].guid, { '#text': link, '@_isPermaLink': 'true' });
+      assert.match(dated.item[0]['content:encoded'], /A final fixture story\./);
+      assert.match(dated.item[0]['content:encoded'], /<a href="https:\/\/example\.org\/source">source<\/a>/);
     });
   } finally {
     await history.close();
