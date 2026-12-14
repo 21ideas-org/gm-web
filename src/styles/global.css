@@ -1138,7 +1138,17 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
   color: var(--muted);
   font-weight: 400;
 }
-/* Align the event button with its description below the disclosure title. */
+/* Align the illustration and event button with the description. */
+.history-image:not([hidden]) {
+  display: block;
+  max-width: min(640px, calc(100% - 1ch - 8px));
+  max-height: 360px;
+  margin: 0 0 14px calc(1ch + 8px);
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .history-image[data-motion] { display: none; }
+}
 .history-actions {
   padding: 0 0 14px calc(1ch + 8px);
 }

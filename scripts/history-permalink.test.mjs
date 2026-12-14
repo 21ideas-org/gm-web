@@ -11,6 +11,7 @@ test('event view links the stored path independently of the historical date and 
   assert.deepEqual(historyEventView(event), {
     title: event.title, paragraphs: ['Первый абзац.', 'Второй абзац.'],
     eventUrl: 'https://bitcoin-calendar.org/ru/events/2008-11-01/bitcoin-whitepaper-published',
+    imageUrl: null,
   });
   assert.equal(historyEventView({ ...event, references: [] }).eventUrl, historyEventView(event).eventUrl);
 });
@@ -25,6 +26,7 @@ test('English event views use English Calendar permalinks and preserve paragraph
   assert.deepEqual(historyEventView(english, 'en'), {
     title: english.title, paragraphs: ['First paragraph.', 'Second paragraph.'],
     eventUrl: 'https://bitcoin-calendar.org/en/events/2008-11-01/bitcoin-whitepaper-published',
+    imageUrl: null,
   });
   assert.equal(historyEventView({ ...english, url_path: '//evil.org/path' }, 'en').eventUrl, null);
 });
