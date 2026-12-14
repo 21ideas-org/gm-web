@@ -16,6 +16,12 @@ the network, mining, Lightning, regulation, institutions. No altcoins, no pumps,
 The site lives at [gm.21ideas.org](https://gm.21ideas.org) and is part of the
 [21ideas](https://21ideas.org) ecosystem.
 
+The independent English reading edition lives at `/en/`. The 21ideas podcast at `/podcast.xml`
+combines the show's archive, daily audio digests, published audiobook chapters and
+[standalone releases](src/data/podcast/releases.json) such as stream recordings. The `/listen/`
+page plays daily audio digests only. See the [podcast architecture](docs/ARCHITECTURE.md#podcast-feed-podcastxml)
+for rules on published files and episode identities.
+
 Digests are produced by a **separate bot** (not in this repo): it writes a Markdown file into
 `src/content/digests/`, commits, and pushes — GitHub Pages then rebuilds and publishes the site,
 and the bot announces the URL to Telegram/Discord.
@@ -32,13 +38,15 @@ see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Getting started
 
-Requires Node >= 22.12.0 (pinned in `.nvmrc`).
+Use Node 22.19.0 or later in the Node 22 line, or Node 24 or later. Local setup with `nvm` and CI use
+Node 22 from [`.nvmrc`](.nvmrc). The tests need Python 3 and the offline link check needs `lychee`.
 
 ```sh
 git clone https://github.com/21ideas-org/gm-web.git
 cd gm-web
-nvm use            # picks up the Node version from .nvmrc
-npm install
+nvm install
+nvm use
+npm ci
 npm run dev        # dev server at localhost:4321
 ```
 
@@ -46,11 +54,30 @@ npm run dev        # dev server at localhost:4321
 
 | Command           | Action                            |
 | :---------------- | :-------------------------------- |
-| `npm install`     | Install dependencies              |
+| `npm ci`          | Install dependencies from the lockfile |
 | `npm run dev`     | Dev server at `localhost:4321`    |
+| `npm test`        | Run the test suite                |
 | `npm run build`   | Production build to `./dist/`     |
 | `npm run preview` | Preview the production build      |
 | `npm run check`   | Type-check (`astro check`)        |
+
+### Checking both EN visibility modes
+
+English pages are available by direct URL in both modes. By default they have `noindex`, Russian
+navigation hides them, sitemaps omit them, and `/en/rss.xml` is empty. Only the exact value `true`
+enables public discovery and includes eligible editions in the feed. Check navigation, metadata,
+sitemaps and RSS in both local builds. Use `npm run preview` after each build to inspect its output.
+
+```sh
+npm test
+npm run check
+EN_EDITION_PUBLIC=false npm run build
+lychee --no-progress --offline --root-dir "$PWD/dist" 'dist/**/*.html'
+EN_EDITION_PUBLIC=true npm run build
+lychee --no-progress --offline --root-dir "$PWD/dist" 'dist/**/*.html'
+```
+
+These commands write to `dist/`. Publication runs through the [deploy workflow](.github/workflows/deploy.yml).
 
 ## Content
 
@@ -63,11 +90,14 @@ title: "Доброе утро, биткоинер — 5 июня 2025"   # used 
 description: "<teaser>"        # teaser → RSS + the bot's Telegram/Discord announcement
 pubDate: 2025-06-05            # publish date; the OG cover dates the news to pubDate − 1 day
 draft: false                  # optional (default false); drafts are excluded at build time
-tags: [сеть, lightning]       # optional; collected but not surfaced in v1
+tags: [сеть, lightning]       # optional, used as RSS categories
 ```
 
 > The OG cover uses a **fixed** brand title ("Доброе утро, биткоинер") and a date-stamped subtitle
 > derived from `pubDate`; it does not render the `title` frontmatter.
+
+English issues live in `src/content/digests-en/`. See the [English reading edition](docs/ARCHITECTURE.md#english-reading-edition)
+for publication and date pairing rules.
 
 ### `projects`
 
@@ -89,9 +119,9 @@ language’s history section; the reason appears in a `[history] fetch …` log 
 
 ## Contributing
 
-Found an error in a digest or on the site? Open an issue or a pull request. Digests are
-bot-generated, so content edits are factual corrections; improvements to the site itself (markup,
-accessibility, performance, SEO) are welcome as PRs.
+Report factual errors in published digests in an issue. The audio player requires the digest
+file to match the checksum recorded for the episode. Open a pull request for site improvements
+such as markup, accessibility, performance or SEO.
 
 ## License
 

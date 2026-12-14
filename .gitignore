@@ -24,7 +24,6 @@ pnpm-debug.log*
 .idea/
 
 # local-only working files (plans, agent config) — not tracked in the public repo
-CLAUDE.md
 .claude/
 plans/
 memory/

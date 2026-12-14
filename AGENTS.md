@@ -1,0 +1,6 @@
+# Working on gm-web
+
+- This Astro site serves the Russian digest at `/` and the independent English reading edition at `/en/`. Use the collections in [`src/content.config.ts`](src/content.config.ts) and the [English edition architecture](docs/ARCHITECTURE.md#english-reading-edition) for routing, pairing and visibility rules.
+- Follow the [local setup and QA commands](README.en.md#getting-started). Check both `EN_EDITION_PUBLIC` modes for changes to shared pages, discovery or feeds. The default serves English pages by direct URL with `noindex` and omits them from Russian navigation.
+- `npm run build` writes a local artifact. Merging or pushing to `main` can publish the site through [GitHub Pages](.github/workflows/deploy.yml). Keep credentials and local `.claude/`, `plans/` and `memory/` files private.
+- `/podcast.xml` is the existing 21ideas show with its frozen archive, daily digest episodes, published audiobook chapters and [standalone releases](src/data/podcast/releases.json) such as stream recordings. [`/listen/`](docs/ARCHITECTURE.md#listening-page) plays daily digest audio only. Preserve published GUIDs, enclosure URLs and media files. Published daily digests and audio sidecars are create-only. Follow the [audio rules](docs/ARCHITECTURE.md#audio-edition-digest-player) and the [audiobook catalog guide](docs/podcast/book-series.md).
