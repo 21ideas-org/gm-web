@@ -30,7 +30,9 @@
     "@resvg/resvg-js": "^2.6.2",
     "@types/markdown-it": "^14.1.2",
     "@types/sanitize-html": "^2.16.2",
+    "fast-xml-parser": "^5.8.0",
     "satori": "^0.29.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.0"
   }
 }

@@ -27,10 +27,26 @@ jobs:
       - name: Type check
         run: npm run check
 
+      - name: Prepare podcast checks
+        if: github.event_name == 'pull_request'
+        env:
+          PODCAST_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$PODCAST_BASE^{commit}" || git fetch --no-tags --depth=1 origin "$PODCAST_BASE"
+          echo "PODCAST_AS_OF=$(git show -s --format=%ct HEAD)000" >> "$GITHUB_ENV"
+
       - name: Build Astro site
         env:
           EN_EDITION_PUBLIC: ${{ vars.EN_EDITION_PUBLIC }} # optional, non-secret; only exact true enables EN
+          NODE_OPTIONS: ${{ github.event_name == 'pull_request' && '--import=./scripts/podcast-build-clock.mjs' || '' }}
         run: npm run build
+
+      - name: Verify published podcast identities and daily player
+        if: github.event_name == 'pull_request'
+        env:
+          PODCAST_BASE: ${{ github.event.pull_request.base.sha }}
+          CHECK_BUILT_SITE: '1'
+        run: node --test scripts/podcast-catalog.test.mjs
 
       - name: Prepare changed publication URLs
         id: indexnow
