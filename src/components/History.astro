@@ -22,6 +22,9 @@ const events = eventsForDay(await historyByDay(locale), formatMonthDay(pubDate))
       <details class="faq-item">
         <summary class="faq-q">{e.title}</summary>
         {e.paragraphs.map((p) => <p class="faq-a">{p}</p>)}
+        {e.imageUrl && (
+          <img class="history-image" data-history-image={e.imageUrl} alt="" hidden />
+        )}
         {e.eventUrl && (
           <div class="history-actions">
             <a class="cta-btn" href={e.eventUrl}>{locale === 'en' ? 'Open in Bitcoin Calendar' : 'Открыть в Биткоин-календаре'}</a>
@@ -31,3 +34,8 @@ const events = eventsForDay(await historyByDay(locale), formatMonthDay(pubDate))
     ))}
   </section>
 )}
+
+<script>
+  import { initializeHistoryImage } from '../lib/history-image.mjs';
+  document.querySelectorAll<HTMLImageElement>('[data-history-image]').forEach(initializeHistoryImage);
+</script>

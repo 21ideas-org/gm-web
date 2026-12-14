@@ -1,5 +1,6 @@
 // Pure presentation for «Сегодня в истории»: use the stored Calendar permalink,
 // never derive a slug or replace its date with the event's historical date.
+import { firstHistoryImageUrl } from './history-image.mjs';
 
 /** @param {unknown} value @param {'ru' | 'en'} [locale] @returns {string | null} */
 export function calendarEventUrl(value, locale = 'ru') {
@@ -19,11 +20,12 @@ export function calendarEventUrl(value, locale = 'ru') {
   }
 }
 
-/** @param {{ title: string, description: string, url_path?: unknown }} event @param {'ru' | 'en'} [locale] */
+/** @param {{ title: string, description: string, url_path?: unknown, media?: unknown }} event @param {'ru' | 'en'} [locale] */
 export function historyEventView(event, locale = 'ru') {
   return {
     title: event.title,
     paragraphs: event.description.split(/\n{2,}/),
     eventUrl: calendarEventUrl(event.url_path, locale),
+    imageUrl: firstHistoryImageUrl(event.media),
   };
 }

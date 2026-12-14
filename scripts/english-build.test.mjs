@@ -19,6 +19,25 @@ const switchLink = html => {
 };
 const internalLinks = html => [...html.matchAll(/\b(?:href|src)="(\/[^" ]*)"/g)].map(match => match[1]);
 
+function validateHistoryImages(page, locale) {
+  const history = /<section class="history">([\s\S]*?)<\/section>/.exec(page)?.[1];
+  assert.ok(history);
+  const [linked, unlinked, textOnly] = [...history.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/g)].map(match => match[1]);
+  assert.match(linked, /<\/p>\s*<img\b[^>]*data-history-image="https:\/\/haven\.bitcoin-calendar\.org\/fixture\.png"[^>]*>[\s\S]*?<a\b/);
+  assert.match(linked, new RegExp(`href="https://bitcoin-calendar\\.org/${locale}/events/2009-10-04/fixture"`));
+  assert.match(unlinked, /<\/p>\s*<img\b[^>]*data-history-image="https:\/\/media\.21ideas\.org\/no-permalink\.jpg"/);
+  assert.doesNotMatch(unlinked, /<a\b/);
+  assert.doesNotMatch(textOnly, /<img\b|data-history-image/);
+  assert.doesNotMatch(page, /(?:example\.org\/outside|21ideas\.org\/later|media\.21ideas\.org\/excluded)\./);
+  assert.doesNotMatch(page, /\b(?:src|srcset|href)="[^"]*(?:fixture\.png|no-permalink\.jpg)/);
+  const images = [...history.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+  assert.equal(images.length, 2);
+  for (const image of images) {
+    assert.match(image, /\bhidden(?:\s|>)/);
+    assert.match(image, /\balt=""/);
+  }
+}
+
 function validatePageMetadata(root) {
   const languageNote = /\b(?:in (?:English|Russian)|(?:English|Russian) (?:editions?|digests?|news))\b|на (?:русском|английском)(?: языке)?/iu;
   for (const file of allHtml(join(root, 'dist'))) {
@@ -173,6 +192,7 @@ function validateEnglish(root, isPublic, populated) {
     assert.match(edition, /Second paragraph\./);
     assert.match(edition, /href="https:\/\/bitcoin-calendar.org\/en\/events\/2009-10-04\/fixture"/);
     assert.match(edition, /Open in Bitcoin Calendar/);
+    validateHistoryImages(edition, 'en');
     assert.doesNotMatch(html(root, 'en/digests/2026-10-01'), /class="history"/);
     assert.match(edition, /property="article:published_time" content="2026-10-04T00:00:00.000Z"/);
     assert.doesNotMatch(edition, /data-network-stats/);
@@ -363,6 +383,7 @@ function validateRussian(root, isPublic, populated) {
   assert.doesNotMatch(october, /href="\/digests\/2026-09-30\/"/);
   assert.equal(switchLink(month)?.[0], isPublic ? '/en/digests/' : undefined);
   const post = html(root, 'digests/2026-10-04');
+  validateHistoryImages(post, 'ru');
   assert.match(post, /Статистика сети<\/h2>/);
   assert.match(post, /<time class="code-time" datetime="2026-10-04T00:55:00Z">4 Октября 00:55 UTC<\/time>/);
   assert.match(visible(post), /Рынок: +\$82 000 · \+2,00%\nСеть: +Блок #970 000/);

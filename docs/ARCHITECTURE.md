@@ -178,8 +178,8 @@ involvement — so every past digest picks it up on the next build.
 
 - **Source** — the deployed public Bitcoin Calendar API,
   `https://api.bitcoin-calendar.org/public/v2/events?lang=ru` or `lang=en`, matching the digest locale (no key, no secret). The loader
-  `src/lib/history.mjs` fetches it **at build time only, in Node** — nothing is fetched in the
-  browser and no runtime service exists. `HISTORY_API_URL` overrides the endpoint for local/test runs;
+  `src/lib/history.mjs` fetches the event data **at build time only, in Node**.
+  `HISTORY_API_URL` overrides the endpoint for local/test runs;
   English requests set `lang=en` on that URL, unless `HISTORY_API_URL_EN` supplies a dedicated endpoint.
 - **One request per locale per build** — a module-level memoized promise for each locale is shared by its prerendered digest
   pages: 8-second timeout per attempt, at most one retry after 1 second (transient failures only:
@@ -189,7 +189,7 @@ involvement — so every past digest picks it up on the next build.
   grouped by month-day, the leading emoji prefix is stripped from titles, and same-day events are
   ordered by full historical date ascending. `references` and `media` are kept in the in-memory event
   model as `string[]`, passed through exactly as the API stores them (no trimming, URL parsing, or
-  filtering). Neither list is rendered in gm-web; sources are available on the Calendar event page.
+  filtering). Sources are available on the Calendar event page.
   The loader also preserves the stored `url_path` string, or `null` when absent or of the wrong type.
 - **Event button** — below the description, inside the same accordion item, the event has one
   «Открыть в Биткоин календаре» button using the existing `.cta-btn` style. The pure helper
@@ -200,6 +200,12 @@ involvement — so every past digest picks it up on the next build.
   backslashes and control characters. Date and slug are encoded separately. The path is never
   reconstructed from the title or historical `date`: the stored path's date may differ. Missing or
   invalid paths omit only the button, preserving the event's title and description.
+- **Event illustration** — `src/lib/history-image.mjs` selects the first HTTPS PNG, JPEG or WebP from
+  `haven.bitcoin-calendar.org`, `21ideas.org` or `media.21ideas.org` on the standard port. The
+  browser fetches it once when the reader opens the event, with redirects blocked and credentials
+  and referrer omitted. It appears after the description once its type and decoding are confirmed.
+  Reduced motion limits illustrations to JPEG. If loading fails, the event still shows its text
+  and any Calendar link.
 - **Fail-soft, never fatal** — digest pages share the bot's publish build, so nothing here can fail
   the build. Degradation is layered: a malformed optional field (references/media that isn't an
   array) becomes `[]` and a non-string element inside one is dropped; a non-string `url_path` becomes
