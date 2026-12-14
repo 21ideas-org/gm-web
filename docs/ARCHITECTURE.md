@@ -430,6 +430,11 @@ not create a second payment configuration or split project costs by edition.
   identity stay Russian. English future publication timestamps are excluded by
   `eligibleEnglishEdition()` from pages, pairing, hubs, feed and per-edition OG routes; this does
   not change the Russian publication predicate.
+- **Delayed Nostr requests** can use `https://gm.21ideas.org/en/rss/YYYY-MM-DD.xml`, such as
+  `https://gm.21ideas.org/en/rss/2026-12-12.xml`. On public builds, each eligible UTC edition
+  date has a single-item RSS document with the same item and canonical URL as the main feed.
+  The build rejects encoded XML over 1 MiB. Lookup URLs are omitted from discovery and are
+  unavailable on private builds and for dates without an eligible edition.
 - **Topic indexing** — `/en/tags/` and all ten `/en/tags/{slug}/` routes use the existing immutable
   topic slugs. Unknown English H2 headings reset the current topic and warn without assigning
   subsequent stories to the preceding hub; unknown frontmatter tags remain valid. The five-story

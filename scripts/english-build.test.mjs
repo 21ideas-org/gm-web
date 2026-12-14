@@ -2,11 +2,11 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { changedPublicationUrls } from './indexnow-urls.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import sanitizeHtml from 'sanitize-html';
 import { runInNewContext } from 'node:vm';
-import { fixtureSite, populateEnglish, qualifyRussianHub, buildFixture, historyFixture } from './helpers/english-fixture.mjs';
+import { editionMarkdown, fixtureSite, populateEnglish, qualifyRussianHub, buildFixture, historyFixture } from './helpers/english-fixture.mjs';
 
 const html = (root, path) => readFileSync(join(root, 'dist', path, 'index.html'), 'utf8');
 const allHtml = directory => readdirSync(directory, { withFileTypes: true }).flatMap(entry =>
@@ -23,6 +23,7 @@ function validatePageMetadata(root) {
   const languageNote = /\b(?:in (?:English|Russian)|(?:English|Russian) (?:editions?|digests?|news))\b|на (?:русском|английском)(?: языке)?/iu;
   for (const file of allHtml(join(root, 'dist'))) {
     const page = readFileSync(file, 'utf8');
+    assert.doesNotMatch(page, /\/en\/rss\//, `Dated RSS advertised in ${file}`);
     const title = /<title>([^<]+)<\/title>/.exec(page)?.[1];
     const metadata = [...page.matchAll(/<meta (?:name|property)="((?:(?:og|twitter):)?(?:title|description))" content="([^"]*)"/g)];
     assert.ok(title, `Missing title in ${file}`);
@@ -224,6 +225,15 @@ function validateEnglish(root, isPublic, populated) {
   }
 }
 const alternateLinks = page => [...page.matchAll(/<link rel="alternate" hreflang="(ru|en)" href="([^"]+)"/g)].map(m => [m[1], m[2]]);
+const feedItems = xml => [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(match => match[1]);
+
+function checkDatedFeed(dist, date, expected) {
+  const xml = readFileSync(join(dist, 'en/rss', `${date}.xml`));
+  assert.ok(xml.length <= 1024 * 1024);
+  assert.ok(xml.includes(`<atom:link href="https://gm.21ideas.org/en/rss/${date}.xml" rel="self" type="application/rss+xml"/>`));
+  assert.deepEqual(feedItems(xml.toString('utf8')), [expected]);
+}
+
 function validateDiscovery(root, isPublic, populated) {
   const dist = join(root, 'dist');
   const xmlCheck = spawnSync('python3', ['-c', 'import sys, pathlib, xml.etree.ElementTree as ET; [ET.parse(p) for p in pathlib.Path(sys.argv[1]).rglob("*.xml")]', dist], { encoding: 'utf8' });
@@ -232,8 +242,13 @@ function validateDiscovery(root, isPublic, populated) {
   assert.match(feed, /<language>en-US<\/language>/);
   assert.match(feed, /<title>GM, bitcoiner<\/title>/);
   assert.match(feed, /https:\/\/gm.21ideas.org\/en\/rss.xml/);
-  const items = [...feed.matchAll(/<item>([\s\S]*?)<\/item>/g)].map(m => m[1]);
-  assert.equal(items.length, isPublic && populated ? 2 : 0);
+  assert.doesNotMatch(feed, /\/en\/rss\//);
+  const items = feedItems(feed);
+  const dates = isPublic && populated ? ['2026-10-04', '2026-10-01'] : [];
+  assert.equal(items.length, dates.length);
+  const lookup = join(dist, 'en/rss');
+  assert.deepEqual(existsSync(lookup) ? readdirSync(lookup).sort() : [], dates.map(date => `${date}.xml`).sort());
+  dates.forEach((date, index) => checkDatedFeed(dist, date, items[index]));
   if (items.length) {
     assert.match(items[0], /https:\/\/gm.21ideas.org\/en\/digests\/2026-10-04\//);
     assert.match(items[0], /<pubDate>Sun, 04 Oct 2026 00:00:00 GMT<\/pubDate>/);
@@ -255,6 +270,7 @@ function validateDiscovery(root, isPublic, populated) {
   assert.doesNotMatch(ruFeed, /Synthetic protocol|\/en\//);
   const sitemap = readFileSync(join(dist, 'sitemap-0.xml'), 'utf8');
   const tagmap = readFileSync(join(dist, 'tags-sitemap.xml'), 'utf8');
+  for (const discovery of [sitemap, tagmap, news]) assert.doesNotMatch(discovery, /\/en\/rss\//);
   if (isPublic) {
     assert.match(sitemap, /https:\/\/gm.21ideas.org\/en\/about\//);
     if (populated) {
@@ -315,6 +331,7 @@ function validateDiscovery(root, isPublic, populated) {
     assert.notDeepEqual(png, readFileSync(join(dist, 'og/2026-10-04.png')));
   }
   const changed = ['2026-10-04', '2026-10-03', '2026-10-06', '2099-01-01', 'unknown'].map(id => `src/content/digests-en/${id}.md`);
+  changed.push('en/rss/2026-10-04.xml');
   const notifications = changedPublicationUrls(changed, { englishPublic: isPublic ? 'true' : undefined,
     page: path => existsSync(join(dist, path, 'index.html')) ? html(root, path) : undefined,
   });
@@ -426,6 +443,18 @@ test('isolated EN/RU builds cover empty, published, draft, malformed, missing-pa
       assert.match(sitemap, /<loc>https:\/\/gm.21ideas.org\/tags\/tech\/<\/loc>/);
       assert.match(sitemap, /<loc>https:\/\/gm.21ideas.org\/en\/tags\/tech\/<\/loc>/);
       assert.deepEqual(alternateLinks(html(root, 'en/tags/market')), []);
+    });
+    await t.test('dated RSS preserves the full item older than the latest 60 editions', async () => {
+      for (let daysAgo = 0; daysAgo < 59; daysAgo++) {
+        const id = new Date(Date.UTC(2026, 8, 30 - daysAgo)).toISOString().slice(0, 10);
+        writeFileSync(join(root, 'src/content/digests-en', `${id}.md`), editionMarkdown(id, 'en'));
+      }
+      await buildFixture(root, history.url, 'true');
+      const dist = join(root, 'dist');
+      const items = feedItems(readFileSync(join(dist, 'en/rss.xml'), 'utf8'));
+      assert.equal(items.length, 61);
+      assert.match(items[60], /<link>https:\/\/gm\.21ideas\.org\/en\/digests\/2026-08-03\/<\/link>/);
+      checkDatedFeed(dist, '2026-08-03', items[60]);
     });
   } finally {
     await history.close();
