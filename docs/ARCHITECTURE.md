@@ -164,7 +164,14 @@ title + date-stamped subtitle) and `src/pages/og/default.png.ts` (fallback).
   fresh-content RSS feed at `/yandex-news.xml` (full `<yandex:full-text>`). Both render digest
   Markdown to HTML via `markdown-it` + `sanitize-html`.
 - **RSS** — `/rss.xml` carries full `<content:encoded>`, `<language>ru-ru</language>`, and a self
-  `atom:link`. The separate audio-only `/podcast.xml` is described under **Podcast feed**.
+  `atom:link`. Both main text feeds (`/rss.xml` and `/en/rss.xml`) include up to 60 eligible
+  editions, newest first. The oldest items are dropped whole until the serialized UTF-8 XML is
+  within 90% of the consumer limit (4 MiB for Russian, 1 MiB for English, rounded down to bytes).
+  The build fails if the latest edition alone exceeds its budget or the Russian feed cannot keep
+  the latest edition plus 14 earlier editions (all eligible editions if fewer than 15 exist).
+  The site archives retain every eligible edition. To roll back, revert the feed truncation
+  change on the latest `main` and rebuild with all editions added since the change.
+  The separate audio-only `/podcast.xml` is described under **Podcast feed**.
 - **IndexNow** — an `indexnow` job in `.github/workflows/deploy.yml` pings the shared
   `api.indexnow.org` endpoint (Yandex + Bing) for new/changed digests after each deploy. The key
   file in `public/` is public by protocol design — not a secret. Google does not participate; it
@@ -438,7 +445,8 @@ not create a second payment configuration or split project costs by edition.
   not change the Russian publication predicate.
 - **Delayed Nostr requests** can use `https://gm.21ideas.org/en/rss/YYYY-MM-DD.xml`, such as
   `https://gm.21ideas.org/en/rss/2026-12-12.xml`. On public builds, each eligible UTC edition
-  date has a single-item RSS document with the same item and canonical URL as the main feed.
+  date has a single-item RSS document using the main feed's item format and canonical URL.
+  Historical editions outside the main feed's recent window are also available here.
   The build rejects encoded XML over 1 MiB. Lookup URLs are omitted from discovery and are
   unavailable on private builds and for dates without an eligible edition.
 - **Topic indexing** — `/en/tags/` and all ten `/en/tags/{slug}/` routes use the existing immutable
