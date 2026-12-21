@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "episodeId": "2026-12-21",
+  "guid": "gm-audio:2026-12-21",
+  "publishedAt": "2026-12-21T00:50:11.937Z",
+  "coveredDate": "2026-12-20",
+  "digestSha256": "9f550a70a1690412bf26b7229cd8310b30adda9a119414dbf5ad6b243e1fcbff",
+  "mediaVersion": 1,
+  "url": "https://audio.21ideas.org/podcasts/2026-12-21.mp3",
+  "mimeType": "audio/mpeg",
+  "byteLength": 5898702,
+  "durationSeconds": 368.64,
+  "sha256": "3d1be771182b0f99cb327db1113e7d6db121bfdbfc74b23dc3c606043f0dc4a6"
+}
